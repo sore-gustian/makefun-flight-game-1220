@@ -26,7 +26,7 @@ export function makeProjector(W, H, plane) {
   };
 }
 
-export function drawScene(ctx, W, H, game, time) {
+export function drawScene(ctx, W, H, game, time, helpOpen = false) {
   const p = game.plane;
   ctx.save();
   if (game.shake > 0) ctx.translate((Math.random() - 0.5) * 14 * game.shake, (Math.random() - 0.5) * 10 * game.shake);
@@ -47,6 +47,43 @@ export function drawScene(ctx, W, H, game, time) {
   drawHud(ctx, W, H, game);
   if (game.phase === 'title') drawTitle(ctx, W, H);
   if (game.phase === 'landed' || game.phase === 'crashed') drawEndCard(ctx, W, H, game);
+  if (helpOpen) drawHelpCard(ctx, W, H);
+}
+
+// The H card: every control and every scoring rule on one panel, so a new
+// pilot never has to guess why a gust just paid them a bonus.
+function drawHelpCard(ctx, W, H) {
+  const w = 620, h = 430, x = W / 2 - w / 2, y = H / 2 - h / 2;
+  ctx.fillStyle = 'rgba(6,16,30,.55)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 20);
+  ctx.fillStyle = 'rgba(8,20,36,.94)'; ctx.fill();
+  ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.font = '900 34px system-ui, sans-serif'; ctx.fillStyle = '#ffd94d';
+  ctx.fillText('EMBER POST — PILOT NOTES', W / 2, y + 52);
+  const rows = [
+    ['Bank', '← → or A / D, or hold the mouse and steer'],
+    ['Pitch', '↑ ↓ or W / S — climb trades speed, dive buys it back'],
+    ['Throttle', 'R / F or Shift / Ctrl · hold SPACE to boost'],
+    ['Gusts', 'A front shoves you sideways every 13 seconds'],
+    ['Warning', 'Amber ribbons lean the way the shove will go'],
+    ['Forecast', 'The strip under the wind gauge shows 3 fronts'],
+    ['Gust bonus', 'Thread a ring mid-gust for +175 and glory'],
+    ['Combo', 'Clean rings in a row multiply the ring score'],
+    ['Cargo stars', '+150 points and +9 fuel each'],
+    ['Hearts', 'Five knocks end the run — storms collect'],
+    ['Landing', 'Aligned, slow and soft on the lit strip'],
+    ['Keys', 'P pause · M mute · H this card · ENTER fly'],
+  ];
+  ctx.font = '700 19px system-ui, sans-serif';
+  rows.forEach(([name, text], i) => {
+    const ry = y + 96 + i * 27;
+    ctx.textAlign = 'right'; ctx.fillStyle = '#7dd3fc';
+    ctx.fillText(name, x + 168, ry);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(text, x + 186, ry);
+  });
 }
 
 function drawSky(ctx, W, H, plane, time) {

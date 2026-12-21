@@ -30,6 +30,7 @@ addEventListener('resize', resize);
 resize();
 
 let paused = false;
+let helpOpen = false;
 let last = performance.now();
 let statusT = 0;
 
@@ -40,6 +41,7 @@ function frame(now) {
 
   if (consumePress(input, 'm')) audio.toggleMute();
   if (consumePress(input, 'p') && game.phase === 'flying') paused = !paused;
+  if (consumePress(input, 'h')) helpOpen = !helpOpen;
   if ((consumePress(input, 'enter') || consumePress(input, ' ')) && game.phase !== 'flying') {
     audio.unlock(); startSortie(game); paused = false;
   }
@@ -53,7 +55,7 @@ function frame(now) {
     if (game.plane.z < 340) game.plane.z = 1020;
   }
   audio.setEngine(game.plane.throttle, game.phase === 'flying' && !paused);
-  drawScene(ctx, W, H, game, frozen ? 2.4 : now / 1000);
+  drawScene(ctx, W, H, game, frozen ? 2.4 : now / 1000, helpOpen);
   if (paused) {
     ctx.font = '900 42px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillStyle = '#fff'; ctx.fillText('PAUSED — P to resume', W / 2, H * 0.42);

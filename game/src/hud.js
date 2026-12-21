@@ -46,7 +46,7 @@ export function drawHud(ctx, W, H, game) {
     panel(ctx, W / 2 - w / 2, 112, w, 44, 22);
     label(ctx, game.message, W / 2, 141, '#ffffff', 25, 'center', 800);
   }
-  label(ctx, '← → / A D bank · ↑ ↓ / W S pitch · R/F throttle · SPACE boost · P pause · M mute',
+  label(ctx, '← → / A D bank · ↑ ↓ / W S pitch · R/F throttle · SPACE boost · P pause · M mute · H help',
     W / 2, H - 22, 'rgba(255,255,255,.92)', 16, 'center', 700);
 }
 
