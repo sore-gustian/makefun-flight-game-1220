@@ -45,9 +45,15 @@ Hand in the entry the way the grader runs it:
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
+The wind gauge carries a forecast strip for the next three fronts, amber
+warning ribbons lean the way the shove will go before it lands, leaves and
+cloud shadows race sideways while it lasts, and every ring records a split
+time so the next run has a fastest leg to chase.
+
 No dependencies, no network requests, no build step: plain canvas and
 WebAudio from the game's own files, split into modules with one job each
-(`world`, `flight`, `render`, `aircraft`, `hud`, `input`, `audio`, `shots`).
+(`world`, `flight`, `weather`, `render`, `aircraft`, `hud`, `input`,
+`audio`, `shots`).
 
 ---
 

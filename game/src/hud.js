@@ -4,7 +4,7 @@
 // the next gust front will shove you before it arrives.
 
 import { RINGS, RUNWAY, bearingTo, distanceTo } from './world.js';
-import { targetOf, MISSIONS } from './flight.js';
+import { targetOf, MISSIONS, gustForecast, formatSplit } from './flight.js';
 
 const PANEL = 'rgba(10,24,38,.86)';
 const EDGE = 'rgba(125,211,252,.55)';
@@ -52,24 +52,45 @@ export function drawHud(ctx, W, H, game) {
 
 function drawWindGauge(ctx, W, H, game) {
   const gust = game.gust;
-  const w = 300, x = W / 2 - w / 2, y = H - 176;
+  const w = 340, x = W / 2 - w / 2, y = H - 212;
   const hot = gust.phase === 'gusting';
   const warn = gust.phase === 'warning';
   ctx.save();
   if (hot || warn) {
-    ctx.beginPath(); ctx.roundRect(x, y, w, 52, 14);
+    ctx.beginPath(); ctx.roundRect(x, y, w, 88, 14);
     ctx.fillStyle = hot ? 'rgba(120,40,10,.88)' : 'rgba(90,60,8,.88)'; ctx.fill();
     ctx.strokeStyle = hot ? '#ff6b5e' : AMBER; ctx.lineWidth = 2.5; ctx.stroke();
   } else {
-    panel(ctx, x, y, w, 52, 14);
+    panel(ctx, x, y, w, 88, 14);
   }
   const dir = gust.dir;
   const arrow = dir > 0 ? '➔➔➔' : dir < 0 ? '⬅⬅⬅' : '·';
   const text = hot ? `GUST ${arrow} ${Math.abs(Math.round(gust.force))} kt crosswind`
     : warn ? `GUST IN ${gust.nextIn.toFixed(1)}s ${arrow} lean ${dir > 0 ? 'west' : 'east'}`
     : `WIND CALM · next gust ${Math.max(0, Math.round(gust.nextIn))}s`;
-  label(ctx, text, W / 2, y + 34, hot ? '#ffd9d4' : warn ? '#ffe9b3' : CYAN, 19, 'center', 900);
+  label(ctx, text, W / 2, y + 32, hot ? '#ffd9d4' : warn ? '#ffe9b3' : CYAN, 19, 'center', 900);
+  drawGustForecast(ctx, x, y + 48, w, game);
   ctx.restore();
+}
+
+// The next three fronts on one strip: a small timeline with an arrow and a
+// countdown per front, the active one lit red. Planning two gusts ahead is
+// how you arrive at a ring already leaning the right way.
+function drawGustForecast(ctx, x, y, w, game) {
+  const fronts = gustForecast(game, 3);
+  label(ctx, 'FORECAST', x + 16, y + 16, 'rgba(226,232,240,.75)', 11, 'left', 800);
+  fronts.forEach((front, i) => {
+    const cx = x + 108 + i * 76;
+    const arrow = front.dir > 0 ? '➔' : '⬅';
+    const when = front.active ? 'NOW' : `${Math.ceil(front.inSeconds)}s`;
+    ctx.beginPath();
+    ctx.roundRect(cx - 34, y - 2, 68, 30, 9);
+    ctx.fillStyle = front.active ? 'rgba(255,107,94,.35)' : 'rgba(255,255,255,.10)';
+    ctx.fill();
+    if (front.active) { ctx.strokeStyle = '#ff6b5e'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    label(ctx, `${arrow} ${when}`, cx, y + 19, front.active ? '#ffd9d4' : '#e2e8f0', 15, 'center', 900);
+  });
+  void w;
 }
 
 function drawCompass(ctx, W, headingDeg, targetBearing) {
@@ -110,6 +131,9 @@ function drawMissionCard(ctx, game, target, targetDist) {
     ctx.fill();
   }
   label(ctx, `NEXT ${target.label} · ${targetDist} m`, 36, 152, AMBER, 17, 'left', 900);
+  if (game.lastSplit !== null && game.lastSplit !== undefined) {
+    label(ctx, `SPLIT ${formatSplit(game.lastSplit)}`, 330, 152, CYAN, 15, 'right', 900);
+  }
 }
 
 function drawMinimap(ctx, W, game) {

@@ -40,6 +40,7 @@ export function createGame() {
     phase: 'title', // title | flying | landed | crashed
     time: 0, score: 0, combo: 0, bestCombo: 0,
     ringIndex: 0, starsGot: 0, gustBonuses: 0, message: '', messageT: 0,
+    ringTimes: [], lastRingAt: 0, lastSplit: null,
     gust: gustAt(0), gustAnnounced: -1,
     plane: {
       x: 0, y: 255, z: 1020, heading: 0, pitch: 0, bank: 0,
@@ -123,6 +124,11 @@ function checkRing(game, audio) {
     const gustBonus = game.gust.phase === 'gusting' ? 175 : 0;
     if (gustBonus) { gained += gustBonus; game.gustBonuses += 1; }
     game.score += gained;
+    // Split timing: how long that leg took, kept for the HUD and the end
+    // card, so a second run has something concrete to chase ring by ring.
+    game.lastSplit = game.time - game.lastRingAt;
+    game.ringTimes.push(game.lastSplit);
+    game.lastRingAt = game.time;
     game.ringIndex += 1;
     audio.ring(game.combo);
     if (gustBonus) audio.gustBonus();
@@ -192,6 +198,41 @@ function endRun(game, landed, text) {
   game.phase = landed ? 'landed' : 'crashed';
   game.message = text; game.messageT = 999;
   game.plane.y = Math.max(game.plane.y, 12);
+}
+
+// The quickest single leg of the run, or null before the first ring. The
+// opening leg counts from takeoff, so it is usually the one to beat.
+export function fastestSplit(game) {
+  if (!game.ringTimes.length) return null;
+  return Math.min(...game.ringTimes);
+}
+
+export function formatSplit(seconds) {
+  if (seconds === null || seconds === undefined) return '--.-s';
+  return `${seconds.toFixed(1)}s`;
+}
+
+// Where the next three gust fronts sit on the clock, for the forecast
+// strip: each entry is seconds from now, direction, and whether it is the
+// front already shoving or still on its way down the valley.
+export function gustForecast(game, count = 3) {
+  const out = [];
+  const now = game.time;
+  let front = Math.max(0, Math.floor((now - GUST.first) / GUST.period));
+  while (out.length < count) {
+    const startsAt = GUST.first + front * GUST.period;
+    const endsAt = startsAt + GUST.duration;
+    if (endsAt > now) {
+      out.push({
+        inSeconds: Math.max(0, startsAt - now),
+        dir: front % 2 === 0 ? 1 : -1,
+        active: now >= startsAt,
+        endsIn: Math.max(0, endsAt - now),
+      });
+    }
+    front += 1;
+  }
+  return out;
 }
 
 export function gradeFor(game) {

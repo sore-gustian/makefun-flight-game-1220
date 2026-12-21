@@ -4,9 +4,10 @@
 // streaks tearing sideways across the frame so you can see the push coming.
 
 import { RINGS, RUNWAY, TOWERS, BALLOONS, THUNDERCLOUDS, tileKind, TILE_COLOURS } from './world.js';
-import { targetOf } from './flight.js';
+import { targetOf, fastestSplit, formatSplit } from './flight.js';
 import { drawAircraft } from './aircraft.js';
 import { drawHud } from './hud.js';
+import { drawWeather } from './weather.js';
 
 export function makeProjector(W, H, plane) {
   const focal = H * 1.18;
@@ -40,38 +41,12 @@ export function drawScene(ctx, W, H, game, time) {
   drawRings(ctx, game, project, time);
   drawPlaneShadow(ctx, W, H, p, project);
   drawAircraft(ctx, W / 2, H * 0.64, Math.min(W, H) / 620, p.bank, p.pitch, time, p.throttle, game.gust.force);
-  drawWindStreaks(ctx, W, H, game, time);
+  drawWeather(ctx, W, H, game, time);
   drawTargetMarker(ctx, W, H, game, project);
   ctx.restore();
   drawHud(ctx, W, H, game);
   if (game.phase === 'title') drawTitle(ctx, W, H);
   if (game.phase === 'landed' || game.phase === 'crashed') drawEndCard(ctx, W, H, game);
-}
-
-// Sideways streaks whose speed and length follow the gust force: the wind
-// made visible, strongest at the edges of the frame.
-function drawWindStreaks(ctx, W, H, game, time) {
-  const force = game.gust.force;
-  if (Math.abs(force) < 4) return;
-  const dir = Math.sign(force);
-  const speed = 260 + Math.abs(force) * 22;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,.55)';
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 26; i++) {
-    const seed = i * 173.7;
-    const y = ((seed * 7) % (H * 0.78)) + H * 0.08;
-    const travel = (time * speed + seed * 31) % (W + 320);
-    const x = dir > 0 ? travel - 160 : W + 160 - travel;
-    const len = 46 + Math.abs(force) * 2.6 + (i % 4) * 14;
-    ctx.lineWidth = 2 + (i % 3);
-    ctx.globalAlpha = 0.25 + Math.min(0.5, Math.abs(force) / 60);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + dir * len, y + Math.sin(seed + time * 3) * 4);
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 function drawSky(ctx, W, H, plane, time) {
@@ -371,6 +346,11 @@ function drawEndCard(ctx, W, H, game) {
   ctx.fillText(`SCORE ${game.score.toLocaleString()}`, W / 2, y + 158);
   ctx.font = '700 20px system-ui, sans-serif'; ctx.fillStyle = '#7dd3fc';
   ctx.fillText(`Rings ${game.ringIndex}/9 · Stars ${game.starsGot}/7 · Gust bonuses ${game.gustBonuses} · Best combo x${game.bestCombo} · ${Math.round(game.time)}s`, W / 2, y + 196);
+  ctx.font = '700 18px system-ui, sans-serif'; ctx.fillStyle = '#fde68a';
+  const splits = game.ringTimes.length
+    ? `Fastest leg ${formatSplit(fastestSplit(game))} · legs ${game.ringTimes.map((t) => formatSplit(t)).join('  ')}`
+    : 'No rings threaded — the valley keeps its secrets';
+  ctx.fillText(splits, W / 2, y + 228);
   ctx.font = '800 23px system-ui, sans-serif'; ctx.fillStyle = '#fff';
-  ctx.fillText('Press ENTER to fly again', W / 2, y + 250);
+  ctx.fillText('Press ENTER to fly again', W / 2, y + 262);
 }
